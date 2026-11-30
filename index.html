@@ -1,11 +1,87 @@
-<!DOCTYPE html>
-<html lang="fa">
+<!doctype html>
+<html lang="fa" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <title>اولین پروژه من</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سلف‌یار - نمونه اولیه</title>
+<style>
+:root{--g:#1d7a5f;--bg:#f6f8f7;--c:#fff;--t:#1b2b26;--m:#6b7c75;--r:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--t)}
+header{background:var(--g);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+nav{display:flex;gap:6px;padding:8px 16px;background:#e3efe9;flex-wrap:wrap}
+button{border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;background:var(--g);color:#fff}
+button.o{background:transparent;color:var(--g)}
+button.on{background:var(--g);color:#fff}
+button.d{background:var(--r)}
+button:disabled{background:#b8c4be;cursor:not-allowed}
+main{max-width:720px;margin:16px auto;padding:0 16px}
+.card{background:var(--c);border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 1px 3px #0002;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sub{color:var(--m);font-size:.85em}
+input{font:inherit;padding:10px;border:1px solid #c5d1cb;border-radius:8px;width:100%;margin:6px 0 12px}
+table{width:100%;border-collapse:collapse;background:var(--c);border-radius:12px;overflow:hidden}
+th,td{padding:10px;text-align:right;border-bottom:1px solid #e6ece9}
+.tag{padding:2px 8px;border-radius:99px;font-size:.8em;background:#e3efe9;color:var(--g)}
+.tag.x{background:#f7e1de;color:var(--r)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--t);color:#fff;padding:10px 18px;border-radius:10px;display:none}
+.hide{display:none}
+</style>
 </head>
 <body>
-    <h1>سلام گیت‌هاب!</h1>
-    <p>این اولین پروژه من است.</p>
+<header><b>سلف‌یار</b><span id="who" class="sub" style="color:#d6efe5"></span></header>
+<nav id="nav" class="hide"></nav>
+<main>
+<section id="login">
+  <h2>ورود</h2>
+  <p class="sub">دانشجو: شماره دانشجویی دلخواه را وارد کنید. مسئول سلف: عبارت admin را وارد کنید.</p>
+  <label>شماره دانشجویی</label>
+  <input id="sid" placeholder="مثلاً 40212345" dir="ltr">
+  <button onclick="login()">ورود</button>
+</section>
+<section id="menu" class="hide"></section>
+<section id="mine" class="hide"></section>
+<section id="staff" class="hide"></section>
+</main>
+<div id="toast"></div>
+<script>
+// داده‌های نمونه (mock) - بدون سرور و پایگاه داده
+const days=['شنبه','یکشنبه','دوشنبه'];
+const meals=[
+ {id:1,day:0,name:'چلوکباب کوبیده',price:120000,cap:5,pre:3},
+ {id:2,day:0,name:'قورمه‌سبزی',price:90000,cap:5,pre:2},
+ {id:3,day:1,name:'زرشک‌پلو با مرغ',price:100000,cap:4,pre:1},
+ {id:4,day:1,name:'عدس‌پلو',price:70000,cap:6,pre:2},
+ {id:5,day:2,name:'قیمه',price:85000,cap:5,pre:0},
+ {id:6,day:2,name:'کوکو سبزی',price:65000,cap:5,pre:1}];
+let user=null,role=null,res=[]; // res: {mealId,status}
+const $=id=>document.getElementById(id);
+const fa=n=>Number(n).toLocaleString('fa-IR');
+const mealOf=id=>meals.find(m=>m.id===id);
+const taken=m=>m.pre+res.filter(r=>r.mealId===m.id&&r.status==='active').length;
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)}
+function show(p){['login','menu','mine','staff'].forEach(s=>$(s).classList.toggle('hide',s!==p));
+ [...$('nav').children].forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+ if(p==='menu')renderMenu();if(p==='mine')renderMine();if(p==='staff')renderStaff()}
+function login(){const v=$('sid').value.trim();if(!v){toast('شماره دانشجویی را وارد کنید');return}
+ role=v.toLowerCase()==='admin'?'staff':'student';user=v;
+ $('who').textContent=role==='staff'?'مسئول سلف':'دانشجو '+v;
+ const tabs=role==='staff'?[['staff','گزارش و ظرفیت']]:[['menu','منوی هفتگی'],['mine','رزروهای من']];
+ $('nav').innerHTML=tabs.map(t=>`<button class="o" data-p="${t[0]}" onclick="show('${t[0]}')">${t[1]}</button>`).join('')+'<button class="o" onclick="location.reload()" style="margin-right:auto">خروج</button>';
+ $('nav').classList.remove('hide');show(tabs[0][0])}
+function renderMenu(){$('menu').innerHTML='<h2>منوی هفتگی (ناهار)</h2>'+days.map((d,i)=>`<h3>${d}</h3>`+meals.filter(m=>m.day===i).map(m=>{
+  const left=m.cap-taken(m),mine=res.some(r=>r.mealId===m.id&&r.status==='active');
+  return `<div class="card"><div><b>${m.name}</b><div class="sub">${fa(m.price)} تومان (قیمت نمونه) · ${left>0?'باقی‌مانده: '+fa(left):'<span class="tag x">تکمیل</span>'}</div></div>
+  <button ${mine||left<=0?'disabled':''} onclick="reserve(${m.id})">${mine?'رزرو شد':'رزرو'}</button></div>`}).join('')).join('')}
+function reserve(id){const m=mealOf(id);
+ if(res.some(r=>r.status==='active'&&mealOf(r.mealId).day===m.day)){toast('برای این روز قبلاً رزرو کرده‌اید');return}
+ res.push({mealId:id,status:'active'});toast('رزرو '+m.name+' ثبت شد ✓');renderMenu()}
+function cancelRes(i){res[i].status='cancelled';toast('رزرو لغو شد');renderMine()}
+function renderMine(){$('mine').innerHTML='<h2>رزروهای من</h2>'+(res.length?res.map((r,i)=>{const m=mealOf(r.mealId),a=r.status==='active';
+ return `<div class="card"><div><b>${m.name}</b><div class="sub">${days[m.day]} · ناهار · <span class="tag ${a?'':'x'}">${a?'فعال':'لغو شده'}</span></div></div>
+ ${a?`<button class="d" onclick="cancelRes(${i})">لغو</button>`:''}</div>`}).join(''):'<p class="sub">هنوز رزروی ثبت نکرده‌اید. از «منوی هفتگی» شروع کنید.</p>')}
+function setCap(id,d){const m=mealOf(id);m.cap=Math.max(taken(m),m.cap+d);renderStaff()}
+function renderStaff(){$('staff').innerHTML=`<h2>گزارش رزروها و تنظیم ظرفیت</h2><table><tr><th>روز</th><th>غذا</th><th>رزرو</th><th>ظرفیت</th><th>تنظیم</th></tr>`+
+ meals.map(m=>`<tr><td>${days[m.day]}</td><td>${m.name}</td><td>${fa(taken(m))}</td><td>${fa(m.cap)}</td><td><button class="o" onclick="setCap(${m.id},-1)">−</button><button class="o" onclick="setCap(${m.id},1)">+</button></td></tr>`).join('')+'</table>'}
+</script>
 </body>
 </html>
